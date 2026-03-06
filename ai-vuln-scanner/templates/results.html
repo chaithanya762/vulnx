@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% set active_page = 'results' %}
+{% block extra_styles %}
+<style>
+.rw{max-width:1200px;margin:0 auto;padding:32px 40px 100px;position:relative;z-index:10;}
+.hud-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 20px;border:1px solid var(--b1);background:var(--s1);margin-bottom:22px;font-family:var(--mono);font-size:.65rem;color:var(--m);flex-wrap:wrap;gap:10px;}
+.hud-bar-l{display:flex;gap:24px;flex-wrap:wrap;}
+.hud-item{display:flex;align-items:center;gap:6px;}.hud-item::before{content:'▸';color:var(--g);}
+.res-grid{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:start;margin-bottom:24px;}
+@media(max-width:640px){.res-grid{grid-template-columns:1fr;}}
+.risk-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--hud);font-size:.68rem;letter-spacing:3px;font-weight:700;padding:6px 18px;margin-bottom:9px;clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);}
+.risk-badge .rb-dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1s infinite;}
+.rbc{background:rgba(255,34,85,.12);color:var(--r);border:1px solid rgba(255,34,85,.3);}
+.rbh{background:rgba(255,136,0,.1);color:var(--o);border:1px solid rgba(255,136,0,.25);}
+.rbm{background:rgba(255,221,0,.08);color:var(--y);border:1px solid rgba(255,221,0,.2);}
+.rbl{background:rgba(0,255,136,.06);color:var(--g);border:1px solid rgba(0,255,136,.18);}
+.res-title{font-family:var(--hud);font-size:1.7rem;font-weight:900;letter-spacing:-1px;margin-bottom:6px;}
+.res-url{font-family:var(--mono);font-size:.75rem;color:var(--m);}
+.res-ts{font-family:var(--mono);font-size:.65rem;color:var(--d);margin-top:3px;}
+.res-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.stat-panels{display:grid;grid-template-columns:repeat(5,1fr);gap:1px;background:var(--b1);border:1px solid var(--b1);margin-bottom:18px;}
+@media(max-width:640px){.stat-panels{grid-template-columns:repeat(2,1fr);}}
+.stat-panel{background:var(--bg);padding:20px 16px;text-align:center;position:relative;transition:.2s;}
+.stat-panel:hover{background:var(--s1);}
+.stat-panel::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:currentColor;opacity:.1;}
+.sp-num{font-family:var(--hud);font-size:2rem;font-weight:900;line-height:1;}
+.sp-lbl{font-family:var(--mono);font-size:.58rem;letter-spacing:2px;opacity:.5;margin-top:5px;}
+.c-g{color:var(--g);}.c-r{color:var(--r);}.c-o{color:var(--o);}.c-y{color:var(--y);}.c-c{color:var(--c);}
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px;}
+@media(max-width:600px){.chart-row{grid-template-columns:1fr;}}
+.chart-panel{background:rgba(0,8,4,.8);border:1px solid var(--b1);padding:22px;position:relative;}
+.chart-panel::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--g),transparent);opacity:.4;}
+.cp-hdr{font-family:var(--mono);font-size:.65rem;color:var(--g);letter-spacing:3px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.cp-hdr::before{content:'//';color:var(--m);}
+canvas{max-height:195px;}
+.sec-hdr{display:flex;align-items:center;gap:12px;font-family:var(--mono);font-size:.68rem;color:var(--m);letter-spacing:3px;margin-bottom:14px;}
+.sec-hdr::before{content:'[';color:var(--g);font-size:.9rem;}.sec-hdr::after{content:']';color:var(--g);font-size:.9rem;}
+.sec-line{flex:1;height:1px;background:var(--b1);}
+.vuln-stack{display:flex;flex-direction:column;gap:8px;}
+.vcard{border:1px solid var(--b1);background:rgba(0,5,2,.9);position:relative;overflow:hidden;transition:.2s;}
+.vcard::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.vH::before{background:var(--r);box-shadow:2px 0 12px rgba(255,34,85,.3);}
+.vM::before{background:var(--o);box-shadow:2px 0 12px rgba(255,136,0,.25);}
+.vL::before{background:var(--y);box-shadow:2px 0 12px rgba(255,221,0,.2);}
+.vcard:hover{border-color:var(--b2);}
+.vcard-head{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 14px 24px;cursor:pointer;gap:12px;}
+.vcard-left{display:flex;align-items:center;gap:14px;flex:1;min-width:0;}
+.vsev-icon{width:32px;height:32px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.6rem;font-weight:700;clip-path:polygon(50% 0%,100% 25%,100% 75%,50% 100%,0% 75%,0% 25%);}
+.vsH{background:rgba(255,34,85,.15);color:var(--r);}.vsM{background:rgba(255,136,0,.12);color:var(--o);}.vsL{background:rgba(255,221,0,.1);color:var(--y);}
+.vtype{font-family:var(--hud);font-size:.8rem;font-weight:700;letter-spacing:.5px;}
+.vurl{font-family:var(--mono);font-size:.65rem;color:var(--m);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:400px;margin-top:2px;}
+.vright{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.vtag{font-family:var(--mono);font-size:.62rem;letter-spacing:2px;padding:3px 12px;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);}
+.vtH{background:rgba(255,34,85,.1);color:var(--r);border:1px solid rgba(255,34,85,.25);}
+.vtM{background:rgba(255,136,0,.08);color:var(--o);border:1px solid rgba(255,136,0,.2);}
+.vtL{background:rgba(255,221,0,.06);color:var(--y);border:1px solid rgba(255,221,0,.15);}
+.vchev{color:var(--m);font-size:.65rem;transition:transform .3s;}
+.vcard-body{display:none;padding:0 24px 20px;border-top:1px solid var(--b1);}
+.vcard-body.open{display:block;}
+.vinfo{margin-top:14px;}
+.vi-lbl{font-family:var(--mono);font-size:.6rem;color:var(--g);letter-spacing:3px;margin-bottom:5px;display:flex;align-items:center;gap:6px;}
+.vi-lbl::before{content:'//';color:var(--m);}
+.vi-val{font-family:var(--mono);font-size:.76rem;line-height:1.75;background:rgba(0,0,0,.5);border:1px solid var(--b1);border-left:2px solid var(--b2);padding:10px 14px;}
+.vi-fix{font-family:var(--mono);font-size:.76rem;line-height:1.75;background:rgba(0,255,136,.025);border:1px solid rgba(0,255,136,.12);border-left:2px solid var(--g);padding:10px 14px;color:#a0ffc8;white-space:pre-wrap;}
+</style>
+{% endblock %}
+
+{% block content %}
+{% set high = vulns|selectattr('severity','equalto','High')|list|length %}
+{% set medium = vulns|selectattr('severity','equalto','Medium')|list|length %}
+{% set low = vulns|selectattr('severity','equalto','Low')|list|length %}
+<div class="rw">
+  <div class="hud-bar">
+    <div class="hud-bar-l">
+      <div class="hud-item">SCAN_ID: #{{ scan.id }}</div>
+      <div class="hud-item">DATE: {{ scan.scan_date }}</div>
+      <div class="hud-item">ENGINE: VULNX_v2.0</div>
+      <div class="hud-item">AI: GEMINI-1.5-FLASH</div>
+    </div>
+    <span style="color:var(--g);font-family:var(--mono);font-size:.65rem;">● STATUS: {{ scan.status|upper }}</span>
+  </div>
+  <div class="res-grid">
+    <div>
+      <div class="risk-badge rb{{ scan.risk_score[0]|lower if scan.risk_score else 'l' }}"><div class="rb-dot"></div>{{ scan.risk_score|upper }} RISK</div>
+      <div class="res-title">THREAT ASSESSMENT</div>
+      <div class="res-url">{{ scan.target_url }}</div>
+      <div class="res-ts">{{ scan.scan_date }}</div>
+    </div>
+    <div class="res-btns">
+      <a href="/" class="rbtn rbtn-g">◀ NEW SCAN</a>
+      <a href="/history" class="rbtn rbtn-g">HISTORY</a>
+      <a href="/api/scan/{{ scan.id }}/report" class="rbtn rbtn-s">↓ PDF REPORT</a>
+    </div>
+  </div>
+  <div class="stat-panels">
+    <div class="stat-panel"><div class="sp-num c-g">{{ vulns|length }}</div><div class="sp-lbl">TOTAL ISSUES</div></div>
+    <div class="stat-panel"><div class="sp-num c-r">{{ high }}</div><div class="sp-lbl">HIGH</div></div>
+    <div class="stat-panel"><div class="sp-num c-o">{{ medium }}</div><div class="sp-lbl">MEDIUM</div></div>
+    <div class="stat-panel"><div class="sp-num c-y">{{ low }}</div><div class="sp-lbl">LOW</div></div>
+    <div class="stat-panel"><div class="sp-num c-c">{{ scan.id }}</div><div class="sp-lbl">SCAN ID</div></div>
+  </div>
+  <div class="chart-row">
+    <div class="chart-panel"><div class="cp-hdr">SEVERITY DISTRIBUTION</div><canvas id="sevChart"></canvas></div>
+    <div class="chart-panel"><div class="cp-hdr">VULNERABILITY TYPES</div><canvas id="typeChart"></canvas></div>
+  </div>
+  <div class="sec-hdr">FINDINGS<div class="sec-line"></div>{{ vulns|length }} VULNERABILITIES DETECTED</div>
+  <div class="vuln-stack">
+    {% for v in vulns %}
+    <div class="vcard v{{ v.severity[0] }}">
+      <div class="vcard-head" onclick="toggleV({{ loop.index0 }})">
+        <div class="vcard-left">
+          <div class="vsev-icon vs{{ v.severity[0] }}">{{ v.severity[0] }}</div>
+          <div>
+            <div class="vtype">{{ v.vuln_type }}</div>
+            <div class="vurl">{{ v.url }}</div>
+          </div>
+        </div>
+        <div class="vright">
+          <span class="vtag vt{{ v.severity[0] }}">{{ v.severity|upper }}</span>
+          <span class="vchev" id="vch-{{ loop.index0 }}">▼</span>
+        </div>
+      </div>
+      <div class="vcard-body" id="vb-{{ loop.index0 }}">
+        <div class="vinfo"><div class="vi-lbl">AFFECTED URL</div><div class="vi-val">{{ v.url }}</div></div>
+        <div class="vinfo"><div class="vi-lbl">DESCRIPTION</div><div class="vi-val">{{ v.description }}</div></div>
+        {% if v.ai_explanation %}
+        <div class="vinfo"><div class="vi-lbl">AI EXPLANATION</div><div class="vi-val">{{ v.ai_explanation }}</div></div>
+        {% endif %}
+        {% if v.ai_fix %}
+        <div class="vinfo"><div class="vi-lbl">RECOMMENDED FIX</div><div class="vi-fix">{{ v.ai_fix }}</div></div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleV(i){var b=document.getElementById('vb-'+i),c=document.getElementById('vch-'+i);b.classList.toggle('open');c.style.transform=b.classList.contains('open')?'rotate(180deg)':'';}
+Chart.defaults.color='#2a6644';Chart.defaults.font.family='Share Tech Mono';
+var high={{ high }},med={{ medium }},low={{ low }};
+new Chart(document.getElementById('sevChart').getContext('2d'),{type:'doughnut',data:{labels:['HIGH','MEDIUM','LOW'],datasets:[{data:[high,med,low],backgroundColor:['rgba(255,34,85,.2)','rgba(255,136,0,.18)','rgba(255,221,0,.14)'],borderColor:['#ff2255','#ff8800','#ffdd00'],borderWidth:2}]},options:{cutout:'68%',plugins:{legend:{labels:{color:'#d0ffe8',font:{size:10},padding:16}}},animation:{duration:1200}}});
+var types={};
+{% for v in vulns %}types["{{ v.vuln_type|replace('"','') }}"]=(types["{{ v.vuln_type|replace('"','') }}"]||0)+1;{% endfor %}
+var labels=Object.keys(types),vals=Object.values(types);
+var colors=['rgba(255,34,85,.15)','rgba(255,136,0,.12)','rgba(0,238,255,.1)','rgba(204,0,255,.1)','rgba(0,255,136,.1)'];
+var bcolors=['#ff2255','#ff8800','#00eeff','#cc00ff','#00ff88'];
+new Chart(document.getElementById('typeChart').getContext('2d'),{type:'bar',data:{labels:labels,datasets:[{data:vals,backgroundColor:colors.slice(0,labels.length),borderColor:bcolors.slice(0,labels.length),borderWidth:2,borderRadius:0}]},options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#2a6644',font:{size:9}},grid:{color:'rgba(0,255,136,.04)'},border:{color:'transparent'}},y:{ticks:{color:'#d0ffe8',font:{size:9}},grid:{display:false},border:{color:'transparent'}}},animation:{duration:1000}}});
+</script>
+{% endblock %}

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% set active_page = 'history' %}
+{% block extra_styles %}
+<style>
+.hw{max-width:1100px;margin:0 auto;padding:36px 40px 100px;position:relative;z-index:10;}
+.hist-title{font-family:var(--hud);font-size:1.4rem;font-weight:900;letter-spacing:2px;margin-bottom:5px;}
+.hist-title::before{content:'> ';color:var(--g);text-shadow:0 0 10px var(--g);}
+.hist-sub{font-family:var(--mono);font-size:.72rem;color:var(--m);margin-bottom:28px;padding-left:24px;}
+.hist-table{border:1px solid var(--b1);overflow:hidden;}
+.hist-thead{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 120px;padding:10px 20px;background:var(--s2);font-family:var(--mono);font-size:.62rem;letter-spacing:2px;color:var(--m);border-bottom:1px solid var(--b1);}
+@media(max-width:700px){.hist-thead{display:none;}}
+.hist-row{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 120px;align-items:center;padding:16px 20px;border-bottom:1px solid var(--b1);background:var(--bg);transition:.2s;cursor:pointer;position:relative;}
+.hist-row::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--g);opacity:0;transition:.3s;}
+.hist-row:hover{background:var(--s1);}.hist-row:hover::before{opacity:1;}
+.hist-row:last-child{border-bottom:none;}
+@media(max-width:700px){.hist-row{grid-template-columns:1fr;gap:8px;}}
+.h-url{font-family:var(--hud);font-size:.78rem;font-weight:600;letter-spacing:.5px;}
+.h-date{font-family:var(--mono);font-size:.68rem;color:var(--m);}
+.h-count{font-family:var(--mono);font-size:.75rem;}
+.h-acts{display:flex;gap:6px;}
+.h-act{font-family:var(--mono);font-size:.6rem;letter-spacing:1px;padding:5px 11px;cursor:pointer;transition:.2s;border:none;background:transparent;border:1px solid var(--b2);color:var(--t);clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%);text-decoration:none;display:inline-block;}
+.h-act:hover{border-color:var(--g);color:var(--g);}
+.empty{text-align:center;padding:60px;font-family:var(--mono);font-size:.8rem;color:var(--m);}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="hw">
+  <div class="hist-title">SCAN HISTORY</div>
+  <div class="hist-sub">ALL PREVIOUS SECURITY ASSESSMENTS</div>
+  <div class="hist-table">
+    <div class="hist-thead">
+      <div>TARGET</div><div>DATE</div><div>ISSUES</div><div>RISK</div><div>ACTIONS</div>
+    </div>
+    {% if scans %}
+      {% for s in scans %}
+      {% set rc = {'Critical':'#ff2255','High':'#ff8800','Medium':'#ffdd00','Low':'#00ff88','Clean':'#00ff88'} %}
+      {% set col = rc.get(s.risk_score, '#00ff88') %}
+      <div class="hist-row" onclick="window.location='/results/{{ s.id }}'">
+        <div class="h-url">{{ s.target_url }}</div>
+        <div class="h-date">{{ s.scan_date }}</div>
+        <div class="h-count">{{ s.total_vulns or 0 }} issues</div>
+        <div><span style="font-family:var(--mono);font-size:.62rem;padding:3px 10px;border:1px solid {{ col }}44;color:{{ col }};letter-spacing:2px;clip-path:polygon(5px 0%,100% 0%,calc(100% - 5px) 100%,0% 100%)">{{ s.risk_score|upper }}</span></div>
+        <div class="h-acts">
+          <a href="/results/{{ s.id }}" class="h-act" onclick="event.stopPropagation()">VIEW ▶</a>
+          <a href="/api/scan/{{ s.id }}/report" class="h-act" onclick="event.stopPropagation()">PDF ↓</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty">NO SCANS YET — RUN YOUR FIRST SCAN TO SEE RESULTS HERE</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
